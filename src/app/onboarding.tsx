@@ -1,11 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { type ComponentProps, useState } from 'react';
+import { type ComponentProps, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card } from '@/components/ui';
 import { tap } from '@/lib/actions';
-import { showPaywall } from '@/lib/purchases';
+import { isPro, queuePaywallAfterOnboarding } from '@/lib/purchases';
 import { setSettings } from '@/lib/store';
 import { colors } from '@/lib/theme';
 
@@ -44,17 +44,16 @@ export default function Onboarding() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [step, setStep] = useState(0);
+  const leaving = useRef(false);
   const last = PAGES.length; // index of the "what you get" page
 
   const finish = () => {
+    if (leaving.current) return;
+    leaving.current = true;
+    tap();
+    if (!isPro()) queuePaywallAfterOnboarding();
     setSettings({ onboarded: true });
     router.replace('/(tabs)');
-  };
-
-  const startTrial = async () => {
-    tap();
-    await showPaywall();
-    finish();
   };
 
   return (
@@ -85,7 +84,9 @@ export default function Onboarding() {
               </View>
             ))}
           </Card>
-          <Text style={s.fine}>Try Pro free for 7 days. Cancel anytime in Settings. You can also continue free.</Text>
+          <Text style={s.fine}>
+            Next you will see Pro plans. Weekly, monthly, and yearly include a 7-day free trial for new subscribers. You can close that screen and keep the free scanner.
+          </Text>
         </ScrollView>
       )}
 
@@ -99,8 +100,7 @@ export default function Onboarding() {
           </>
         ) : (
           <>
-            <Button primary label="Start 7-day free trial" onPress={startTrial} />
-            <Button label="Continue free" onPress={finish} />
+            <Button primary label="Get started" onPress={finish} />
           </>
         )}
       </View>

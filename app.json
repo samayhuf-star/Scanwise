@@ -73,6 +73,13 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 200
         }
+      ],
+      [
+        "onesignal-expo-plugin",
+        {
+          "mode": "production",
+          "disableLocation": true
+        }
       ]
     ],
     "owner": "krosz",
@@ -80,7 +87,8 @@
       "eas": {
         "projectId": "5cf47efc-4f02-435e-8e8b-e0491277ff07"
       },
-      "privacyPolicyUrl": "https://samayhuf-star.github.io/app-legal/scanwise/privacy.html"
+      "privacyPolicyUrl": "https://samayhuf-star.github.io/app-legal/scanwise/privacy.html",
+      "oneSignalAppId": "PENDING"
     },
     "description": "Scanwise scans QR codes and barcodes safely, checks every link on your device before it opens, and lets you create your own codes."
   }

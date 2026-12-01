@@ -3,7 +3,7 @@ import Constants from 'expo-constants';
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card, SectionTitle } from '@/components/ui';
-import { manageSubscription, restore, showPaywall, useIsPro } from '@/lib/purchases';
+import { PRIVACY_URL, TERMS_URL, manageSubscription, restore, showPaywall, useIsPro } from '@/lib/purchases';
 import { clearHistory, setSettings, useHistory, useSettings } from '@/lib/store';
 import { colors } from '@/lib/theme';
 
@@ -49,7 +49,9 @@ export default function SettingsScreen() {
       <SectionTitle>Scanwise Pro</SectionTitle>
       <Card style={{ gap: 10, marginBottom: 16 }}>
         <Text style={s.hint}>
-          {pro ? 'Scanwise Pro is active. Thank you!' : 'Unlock every barcode format and unlimited history. Free for 7 days, cancel anytime.'}
+          {pro
+            ? 'Scanwise Pro is active. Thank you!'
+            : 'Unlock every barcode format and unlimited history. Weekly, monthly, and yearly include 7 days free for new subscribers. Lifetime is a one-time purchase.'}
         </Text>
         {pro ? (
           <Button label="Manage subscription" onPress={manageSubscription} />
@@ -58,11 +60,11 @@ export default function SettingsScreen() {
         )}
         <Button label="Restore purchases" onPress={restore} />
         <Text style={s.hint}>
-          After the 7-day free trial, Pro renews automatically at the price shown on the Pro screen until you cancel. Cancel any time in your Apple ID subscription settings, at least 24 hours before the period ends.
+          After a 7-day free trial, a subscription renews automatically at the price shown on the Pro screen unless you cancel at least 24 hours before the trial or the current period ends. Lifetime is charged once and does not renew. Manage a subscription in your Apple ID account settings.
         </Text>
         <View style={{ flexDirection: 'row', gap: 18 }}>
-          <Pressable accessibilityRole="link" hitSlop={8} onPress={() => Linking.openURL('https://samayhuf-star.github.io/app-legal/scanwise/terms.html')}><Text style={[s.hint, { color: colors.text, fontWeight: '700' }]}>Terms of Use</Text></Pressable>
-          <Pressable accessibilityRole="link" hitSlop={8} onPress={() => Linking.openURL('https://samayhuf-star.github.io/app-legal/scanwise/privacy.html')}><Text style={[s.hint, { color: colors.text, fontWeight: '700' }]}>Privacy Policy</Text></Pressable>
+          <Pressable accessibilityRole="link" hitSlop={8} onPress={() => Linking.openURL(TERMS_URL)}><Text style={[s.hint, { color: colors.text, fontWeight: '700' }]}>Terms of Use</Text></Pressable>
+          <Pressable accessibilityRole="link" hitSlop={8} onPress={() => Linking.openURL(PRIVACY_URL)}><Text style={[s.hint, { color: colors.text, fontWeight: '700' }]}>Privacy Policy</Text></Pressable>
         </View>
       </Card>
 

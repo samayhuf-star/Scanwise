@@ -19,17 +19,21 @@ Checked 2026-11-16 against US App Store listings (in-app purchase lists). Prices
 
 Weekly plans ($5 to $13) with trials dominate this category. Reviews of these apps repeatedly say users were charged unexpectedly, and some call the apps cash grabs. Yearly prices cluster at $20 to $40.
 
-## Decision
+## Current plans
 
-| Item | Choice | Reason |
-|---|---|---|
-| Model | Free scanner plus Pro subscription | Matches the free-tier promise (scan, Safe-Link Shield, all QR types, Code 128) |
-| Monthly | $2.99 | Far below the $6 to $20 competitor monthly range |
-| Yearly | $19.99 | Bottom of the $20 to $40 yearly cluster |
-| Trial | 7 days, with the price shown before the trial starts | Honest alternative to the 3-day trap trials |
-| Weekly plan | None | Weekly plans drive the complaints; this is a positioning choice |
-| Experiment | 50/50 on the `default` offering vs a variant with yearly emphasis ($24.99 yearly, $3.99 monthly) | Judge on revenue per install and trial-to-paid after at least 28 days |
+The paywall lists all four plans. Live localized prices come from the current RevenueCat offering (or the store product, if the offering does not include that package). The US prices below are display fallbacks only.
 
-Existing App Store Connect products (Scanwise Pro Monthly and Yearly) already use $2.99 and $19.99 with the 7-day trial, so code, legal copy and the dashboard should match them.
+| Plan | Product id | Fallback price | Trial |
+|---|---|---|---|
+| Weekly | `com.samayhuf.scanwise.pro.weekly` | $2.99/week | 7 days |
+| Monthly | `com.samayhuf.scanwise.pro.monthly` | $5.99/month | 7 days |
+| Yearly | `com.samayhuf.scanwise.pro.yearly` | $29.99/year | 7 days |
+| Lifetime | `com.samayhuf.scanwise.pro.lifetime` | $39.99 one-time | None |
 
-Local pricing: after launch, lower prices in low-purchasing-power markets (India, Indonesia, Brazil, Turkey, Mexico, Egypt, Pakistan, Nigeria, Philippines, Vietnam) from RevenueCat chart data, not guesses.
+RevenueCat package ids: `$rc_weekly`, `$rc_monthly`, `$rc_annual`, `$rc_lifetime`. Entitlement id: `premium`.
+
+Trial copy follows the store product. Until StoreKit returns a product, subscriptions say "Try 7 days free, then <fallback price>". A loaded product with no free intro is not described as a free trial. Lifetime is always a one-time purchase and does not renew.
+
+Non-Pro users see this paywall when onboarding finishes. It can be closed, and Restore Purchases, Terms of Use, and Privacy Policy stay on the screen.
+
+Local pricing: after launch, lower prices in low-purchasing-power markets (India, Indonesia, Brazil, Turkey, Mexico, Egypt, Pakistan, Nigeria, Philippines, Vietnam) from RevenueCat chart data, not guesses. The paywall already shows whatever localized price the store returns.
