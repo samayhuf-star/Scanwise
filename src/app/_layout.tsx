@@ -3,7 +3,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { initPurchases } from '@/lib/purchases';
+import { consumePaywallAfterOnboarding, initPurchases, isPro } from '@/lib/purchases';
+import { initOneSignal } from '@/lib/push';
 import { useSettings, settingsReady } from '@/lib/store';
 import { colors } from '@/lib/theme';
 
@@ -14,7 +15,13 @@ export default function RootLayout() {
 
   useEffect(() => {
     initPurchases();
+    initOneSignal();
   }, []);
+
+  useEffect(() => {
+    if (!settings.onboarded || segments[0] !== '(tabs)') return;
+    if (consumePaywallAfterOnboarding() && !isPro()) router.push('/paywall');
+  }, [settings.onboarded, segments, router]);
 
   useEffect(() => {
     let alive = true;
@@ -33,6 +40,7 @@ export default function RootLayout() {
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
+          <Stack.Screen name="paywall" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom', gestureEnabled: true }} />
           <Stack.Screen name="result" options={{ presentation: 'modal' }} />
         </Stack>
       </SafeAreaProvider>
