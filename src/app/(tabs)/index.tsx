@@ -8,6 +8,7 @@ import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui';
 import { tap } from '@/lib/actions';
+import { trackPaywallKeyAction } from '@/lib/purchases';
 import { analyze } from '@/lib/shield';
 import { addHistory } from '@/lib/store';
 import { colors } from '@/lib/theme';
@@ -40,6 +41,7 @@ export default function ScanScreen() {
     const a = analyze(raw);
     tap(a.verdict === 'danger' || a.verdict === 'caution' ? 'warning' : 'success');
     addHistory({ raw, format, source: 'scan', kind: a.kind, verdict: a.verdict, title: a.title });
+    trackPaywallKeyAction();
     router.push({ pathname: '/result', params: { raw, format, src: 'scan' } });
   }, []);
 

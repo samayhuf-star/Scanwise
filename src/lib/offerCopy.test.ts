@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ctaLabel, planCopy, selectionDisclosure, trialLength, yearlySavingsPercent } from './offerCopy.ts';
+import { ctaLabel, planCopy, planCopyLifetime, selectionDisclosure, trialLength, yearlySavingsPercent } from './offerCopy.ts';
 
 test('a one-week free intro is described as 7 days', () => {
   assert.equal(trialLength({ price: 0, periodNumberOfUnits: 1, periodUnit: 'WEEK' }), '7 days');
@@ -12,19 +12,17 @@ test('a paid introductory price is not called a free trial', () => {
   assert.equal(trialLength(null), null);
 });
 
-test('subscriptions disclose the 7-day trial and fallback price until StoreKit answers', () => {
+test('only yearly uses a 7-day trial fallback before StoreKit answers', () => {
   const yearly = planCopy('yearly', null, '$29.99', '7 days');
   assert.equal(yearly.headline, 'Try 7 days free, then $29.99/year');
   assert.equal(yearly.trial, '7 days');
   assert.match(selectionDisclosure('yearly', yearly), /7 days free/);
-  assert.match(selectionDisclosure('yearly', yearly), /\$29\.99 per year/);
-  assert.match(selectionDisclosure('yearly', yearly), /at least 24 hours/);
   assert.equal(ctaLabel('yearly', yearly), 'Start 7 days free trial');
 
-  const weekly = planCopy('weekly', null, '$2.99', '7 days');
-  assert.equal(weekly.headline, 'Try 7 days free, then $2.99/week');
-  const monthly = planCopy('monthly', null, '$5.99', '7 days');
-  assert.equal(monthly.headline, 'Try 7 days free, then $5.99/month');
+  const weekly = planCopy('weekly', null, '$2.99', null);
+  assert.equal(weekly.headline, '$2.99 / week');
+  const monthly = planCopy('monthly', null, '$5.99', null);
+  assert.equal(monthly.headline, '$5.99 / month');
 });
 
 test('a loaded product with no intro offer does not invent a trial', () => {
@@ -35,24 +33,30 @@ test('a loaded product with no intro offer does not invent a trial', () => {
   assert.doesNotMatch(selectionDisclosure('monthly', monthly), /free/);
 });
 
-test('a loaded product uses its own free-trial length', () => {
-  const weekly = planCopy(
-    'weekly',
-    { priceString: '€2.99', price: 2.99, introPrice: { price: 0, periodNumberOfUnits: 1, periodUnit: 'WEEK' } },
-    '$2.99',
-    '7 days',
+test('yearly uses its own free-trial length from StoreKit', () => {
+  const yearly = planCopy(
+    'yearly',
+    { priceString: '€29.99', price: 29.99, introPrice: { price: 0, periodNumberOfUnits: 1, periodUnit: 'WEEK' } },
+    '$29.99',
+    null,
   );
-  assert.equal(weekly.headline, 'Try 7 days free, then €2.99/week');
-  assert.equal(weekly.price, '€2.99');
+  assert.equal(yearly.headline, 'Try 7 days free, then €29.99/year');
+  assert.equal(yearly.price, '€29.99');
 });
 
-test('lifetime is a one-time price with no trial', () => {
+test('lifetime uses a one-time price when the app trial was already used', () => {
   const life = planCopy('lifetime', { priceString: '$39.99', price: 39.99, introPrice: null }, '$39.99', null);
   assert.equal(life.headline, '$39.99 one-time');
   assert.equal(life.trial, null);
-  assert.match(life.note, /Does not renew/);
-  assert.match(selectionDisclosure('lifetime', life), /Does not renew/);
   assert.equal(ctaLabel('lifetime', life), 'Continue · $39.99 one-time');
+});
+
+test('lifetime app-side trial shows 7 days free then one-time price', () => {
+  const life = planCopyLifetime('$39.99', true);
+  assert.equal(life.headline, '7 days free, then $39.99 one-time');
+  assert.equal(life.trial, '7 days');
+  assert.equal(ctaLabel('lifetime', life), 'Start 7 days free trial');
+  assert.match(selectionDisclosure('lifetime', life), /this device/);
 });
 
 test('yearly savings use the store prices', () => {

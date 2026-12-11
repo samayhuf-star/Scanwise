@@ -3,7 +3,7 @@ import * as Sharing from 'expo-sharing';
 import { useMemo, useRef, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { showPaywall, useIsPro } from '@/lib/purchases';
+import { showPaywall, trackPaywallKeyAction, useIsPro } from '@/lib/purchases';
 import { captureRef } from 'react-native-view-shot';
 import { BarcodeView, QrView } from '@/components/CodeViews';
 import { Button, Card, Chip, SectionTitle } from '@/components/ui';
@@ -84,6 +84,7 @@ export default function CreateScreen() {
       verdict: a.verdict,
       title: a.title,
     });
+    trackPaywallKeyAction();
   };
 
   const share = async () => {
@@ -166,7 +167,7 @@ export default function CreateScreen() {
                   active={format === b.id}
                   onPress={() => {
                     if (b.id === 'CODE128' || pro) setFormat(b.id);
-                    else showPaywall();
+                    else showPaywall({ placement: 'settings' });
                   }}
                 />
               ))}

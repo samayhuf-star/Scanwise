@@ -21,19 +21,19 @@ Weekly plans ($5 to $13) with trials dominate this category. Reviews of these ap
 
 ## Current plans
 
-The paywall lists all four plans. Live localized prices come from the current RevenueCat offering (or the store product, if the offering does not include that package). The US prices below are display fallbacks only.
+The paywall lists all four plans. Live localized prices come from StoreKit 2 via expo-iap. The US prices below are reference targets for App Store Connect, not hardcoded in the app UI.
 
 | Plan | Product id | Fallback price | Trial |
 |---|---|---|---|
-| Weekly | `com.samayhuf.scanwise.pro.weekly` | $2.99/week | 7 days |
-| Monthly | `com.samayhuf.scanwise.pro.monthly` | $5.99/month | 7 days |
-| Yearly | `com.samayhuf.scanwise.pro.yearly` | $29.99/year | 7 days |
-| Lifetime | `com.samayhuf.scanwise.pro.lifetime` | $39.99 one-time | None |
+| Weekly | `com.samayhuf.scanwise.pro.weekly` | $2.99/week | None |
+| Monthly | `com.samayhuf.scanwise.pro.monthly` | $5.99/month | None |
+| Yearly | `com.samayhuf.scanwise.pro.yearly` | $29.99/year | 7 days (eligible new subscribers only) |
+| Lifetime | `com.samayhuf.scanwise.pro.lifetime` | $39.99 one-time | 7-day **app-side** trial (Keychain), then pay once |
 
-RevenueCat package ids: `$rc_weekly`, `$rc_monthly`, `$rc_annual`, `$rc_lifetime`. Entitlement id: `premium`.
+Trial copy: **yearly** uses the StoreKit introductory offer when eligible (`isEligibleForIntroOfferIOS`). **Lifetime** uses an app-managed 7-day trial stored in the device Keychain (`expo-secure-store`), then prompts for the one-time purchase. Weekly/monthly have no trial. US fallbacks ($2.99 / $5.99 / $29.99 / $39.99) show until StoreKit returns localized prices.
 
-Trial copy follows the store product. Until StoreKit returns a product, subscriptions say "Try 7 days free, then <fallback price>". A loaded product with no free intro is not described as a free trial. Lifetime is always a one-time purchase and does not renew.
+Paywall timing: once immediately after onboarding, then at most once per session on the first app open of each calendar day **or** after every `PAYWALL_KEY_ACTIONS_THRESHOLD` (default 5) scans/code creates.
 
 Non-Pro users see this paywall when onboarding finishes. It can be closed, and Restore Purchases, Terms of Use, and Privacy Policy stay on the screen.
 
-Local pricing: after launch, lower prices in low-purchasing-power markets (India, Indonesia, Brazil, Turkey, Mexico, Egypt, Pakistan, Nigeria, Philippines, Vietnam) from RevenueCat chart data, not guesses. The paywall already shows whatever localized price the store returns.
+Local pricing: configure price tiers in App Store Connect. The paywall shows whatever localized price the store returns.

@@ -47,15 +47,28 @@ export type PlanCopy = {
  * When `product` is missing, `fallbackTrial` is the introductory offer configured for that product.
  * Once StoreKit returns a product, only that product's own intro price is used.
  */
+/** Lifetime uses an app-side 7-day trial (not a StoreKit intro offer). */
+export function planCopyLifetime(price: string, appTrialAvailable: boolean): PlanCopy {
+  if (appTrialAvailable) {
+    return {
+      price,
+      headline: `7 days free, then ${price} one-time`,
+      note: 'Full Pro access for 7 days on this device, then a one-time Apple purchase. Does not renew.',
+      trial: '7 days',
+    };
+  }
+  return {
+    price,
+    headline: `${price} one-time`,
+    note: 'Pay once. Yours to keep. Does not renew.',
+    trial: null,
+  };
+}
+
 export function planCopy(id: PlanId, product: ProductLike, fallbackPrice: string, fallbackTrial: string | null): PlanCopy {
   const price = product?.priceString || fallbackPrice;
   if (id === 'lifetime') {
-    return {
-      price,
-      headline: `${price} one-time`,
-      note: 'Pay once. Yours to keep. Does not renew.',
-      trial: null,
-    };
+    return planCopyLifetime(price, false);
   }
   const trial = product ? trialLength(product.introPrice) : fallbackTrial;
   const { per, billed } = PERIOD[id];
@@ -84,7 +97,10 @@ export function yearlySavingsPercent(monthly: number | undefined, yearly: number
 }
 
 export function ctaLabel(id: PlanId, copy: PlanCopy): string {
-  if (id === 'lifetime') return `Continue · ${copy.price} one-time`;
+  if (id === 'lifetime') {
+    if (copy.trial) return `Start ${copy.trial} free trial`;
+    return `Continue · ${copy.price} one-time`;
+  }
   if (copy.trial) return `Start ${copy.trial} free trial`;
   return `Subscribe · ${copy.price}`;
 }
@@ -92,6 +108,9 @@ export function ctaLabel(id: PlanId, copy: PlanCopy): string {
 /** Price, period, and renewal terms for the plan the button will buy. */
 export function selectionDisclosure(id: PlanId, copy: PlanCopy): string {
   if (id === 'lifetime') {
+    if (copy.trial) {
+      return `${copy.trial} free Pro access on this device, then ${copy.price} one-time charged to your Apple ID. Does not renew.`;
+    }
     return `${copy.price} one-time purchase. Charged to your Apple ID at confirmation. Does not renew.`;
   }
   const per = PERIOD[id].per;

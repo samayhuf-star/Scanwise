@@ -1,0 +1,114 @@
+{
+  "identifier": "ScanwiseStoreKit",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "39.99",
+      "familyShareable": false,
+      "internalID": "scanwise.lifetime",
+      "localizations": [
+        {
+          "description": "One-time purchase. Unlock every barcode format and unlimited scan history.",
+          "displayName": "Scanwise Pro Lifetime",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.samayhuf.scanwise.pro.lifetime",
+      "referenceName": "Lifetime",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": {
+    "_failTransactionsEnabled": false,
+    "_locale": "en_US",
+    "_storefront": "USA",
+    "_storeKitErrors": [],
+    "_timeRate": 0
+  },
+  "subscriptionGroups": [
+    {
+      "id": "scanwise_pro",
+      "localizations": [
+        {
+          "name": "Scanwise Pro",
+          "locale": "en_US"
+        }
+      ],
+      "name": "Scanwise Pro",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "2.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "scanwise.weekly",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Auto-renewing weekly Scanwise Pro. No free trial.",
+              "displayName": "Scanwise Pro Weekly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.samayhuf.scanwise.pro.weekly",
+          "recurringSubscriptionPeriod": "P1W",
+          "referenceName": "Weekly",
+          "subscriptionGroupID": "scanwise_pro",
+          "type": "RecurringSubscription"
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "5.99",
+          "familyShareable": false,
+          "groupNumber": 2,
+          "internalID": "scanwise.monthly",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Auto-renewing monthly Scanwise Pro. No free trial.",
+              "displayName": "Scanwise Pro Monthly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.samayhuf.scanwise.pro.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "Monthly",
+          "subscriptionGroupID": "scanwise_pro",
+          "type": "RecurringSubscription"
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "29.99",
+          "familyShareable": false,
+          "groupNumber": 3,
+          "internalID": "scanwise.yearly",
+          "introductoryOffer": {
+            "internalID": "scanwise.yearly.trial",
+            "numberOfPeriods": 1,
+            "paymentMode": "free",
+            "subscriptionPeriod": "P1W"
+          },
+          "localizations": [
+            {
+              "description": "Auto-renewing yearly Scanwise Pro with a 7-day free trial for new subscribers.",
+              "displayName": "Scanwise Pro Yearly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.samayhuf.scanwise.pro.yearly",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "Yearly",
+          "subscriptionGroupID": "scanwise_pro",
+          "type": "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version": {
+    "major": 4,
+    "minor": 0
+  }
+}

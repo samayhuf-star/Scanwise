@@ -41,7 +41,12 @@ function createStore<T>(key: string, initial: T) {
 
 /* ---------- settings ---------- */
 
-export type Settings = { haptics: boolean; saveHistory: boolean; beep: boolean; onboarded: boolean };
+export type Settings = {
+  haptics: boolean;
+  saveHistory: boolean;
+  beep: boolean;
+  onboarded: boolean;
+};
 const settingsStore = createStore<Settings>('scanwise.settings.v1', {
   haptics: true,
   saveHistory: true,

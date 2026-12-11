@@ -42,7 +42,7 @@ export default function SettingsScreen() {
           <Text style={[s.label, { fontSize: 17 }]}>Private by design</Text>
         </View>
         <Text style={s.hint}>
-          Links are checked on your phone. There is no account and no ads, and nothing you scan leaves your phone. Purchases are handled by Apple and RevenueCat. Codes you create are static and never expire.
+          Links are checked on your phone. There is no account and no ads, and nothing you scan leaves your phone. Purchases are handled by Apple through StoreKit. Codes you create are static and never expire.
         </Text>
       </Card>
 
@@ -51,16 +51,16 @@ export default function SettingsScreen() {
         <Text style={s.hint}>
           {pro
             ? 'Scanwise Pro is active. Thank you!'
-            : 'Unlock every barcode format and unlimited history. Weekly, monthly, and yearly include 7 days free for new subscribers. Lifetime is a one-time purchase.'}
+            : 'Unlock every barcode format and unlimited history. Weekly and monthly renew right away. Yearly has a 7-day App Store trial; Lifetime offers 7 days free on this device before a one-time purchase.'}
         </Text>
         {pro ? (
           <Button label="Manage subscription" onPress={manageSubscription} />
         ) : (
-          <Button primary label="Try Pro free" onPress={showPaywall} />
+          <Button primary label="View Pro plans" onPress={() => showPaywall({ placement: 'settings' })} />
         )}
         <Button label="Restore purchases" onPress={restore} />
         <Text style={s.hint}>
-          After a 7-day free trial, a subscription renews automatically at the price shown on the Pro screen unless you cancel at least 24 hours before the trial or the current period ends. Lifetime is charged once and does not renew. Manage a subscription in your Apple ID account settings.
+          Subscriptions renew automatically at the price shown unless you cancel at least 24 hours before the end of the current period (or before a yearly free trial ends). Lifetime is charged once and does not renew. Manage subscriptions in your Apple ID account settings.
         </Text>
         <View style={{ flexDirection: 'row', gap: 18 }}>
           <Pressable accessibilityRole="link" hitSlop={8} onPress={() => Linking.openURL(TERMS_URL)}><Text style={[s.hint, { color: colors.text, fontWeight: '700' }]}>Terms of Use</Text></Pressable>
