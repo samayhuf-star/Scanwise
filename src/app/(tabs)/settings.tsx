@@ -42,7 +42,7 @@ export default function SettingsScreen() {
           <Text style={[s.label, { fontSize: 17 }]}>Private by design</Text>
         </View>
         <Text style={s.hint}>
-          Links are checked on your phone. There is no account and no ads, and nothing you scan leaves your phone. Purchases are handled by Apple and RevenueCat. Codes you create are static and never expire.
+          Links are checked on your phone. There is no account and no ads, and nothing you scan leaves your phone. Purchases are handled by Apple through StoreKit. Codes you create are static and never expire.
         </Text>
       </Card>
 

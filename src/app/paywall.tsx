@@ -1,20 +1,23 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { PaywallPlacement } from '@/lib/analytics';
+import { logPaywallView } from '@/lib/analytics';
 import { tap } from '@/lib/actions';
 import { ctaLabel, planCopy, selectionDisclosure, yearlySavingsPercent, type PlanId } from '@/lib/offerCopy';
 import {
   APPLE_EULA_URL,
-  FALLBACK_PRICES,
   FALLBACK_TRIALS,
   PRIVACY_URL,
   TERMS_URL,
   buyPlan,
   emptyOffer,
+  isIntroOfferEligible,
   loadOffer,
   productOf,
+  productToLike,
   restore,
   useIsPro,
   type Offer,
@@ -22,6 +25,7 @@ import {
 import { colors, radius } from '@/lib/theme';
 
 const ORDER: PlanId[] = ['weekly', 'monthly', 'yearly', 'lifetime'];
+const PRICE_PLACEHOLDER = '…';
 
 const TITLES: Record<PlanId, string> = {
   weekly: 'Weekly',
@@ -37,24 +41,54 @@ const BENEFITS = [
 ];
 
 const LEGAL =
-  'Payment is charged to your Apple ID when you confirm the purchase. A subscription renews automatically unless you cancel at least 24 hours before the end of the free trial or the current period. Your Apple ID is charged for renewal within 24 hours before the period ends, at the price shown. Manage or cancel in your Apple ID account settings. Any unused part of a free trial is forfeited if you buy another plan. Lifetime is a one-time purchase and does not renew.';
+  'Payment is charged to your Apple ID when you confirm the purchase. A subscription renews automatically unless you cancel at least 24 hours before the end of the free trial or the current period. Your Apple ID is charged for renewal within 24 hours before the end of the period, at the price shown. Manage or cancel in your Apple ID account settings. Any unused part of a free trial is forfeited if you buy another plan. Lifetime is a one-time purchase and does not renew.';
+
+function parsePlacement(raw: string | string[] | undefined): PaywallPlacement {
+  if (raw === 'first_launch' || raw === 'post_onboarding') return raw;
+  return 'post_onboarding';
+}
 
 export default function Paywall() {
   const insets = useSafeAreaInsets();
   const pro = useIsPro();
+  const { placement: placementRaw } = useLocalSearchParams<{ placement?: string }>();
+  const placement = parsePlacement(placementRaw);
+  const viewed = useRef(false);
+
   const [offer, setOffer] = useState<Offer>(emptyOffer);
   const [plan, setPlan] = useState<PlanId>('yearly');
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const reload = useCallback(() => {
+    setLoading(true);
+    setLoadError(null);
+    return loadOffer().then(({ offer: next, error }) => {
+      setOffer(next);
+      setLoadError(error);
+      setLoading(false);
+    });
+  }, []);
 
   useEffect(() => {
     let alive = true;
-    loadOffer().then((next) => {
-      if (alive) setOffer(next);
+    loadOffer().then(({ offer: next, error }) => {
+      if (!alive) return;
+      setOffer(next);
+      setLoadError(error);
+      setLoading(false);
     });
     return () => {
       alive = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (viewed.current) return;
+    viewed.current = true;
+    logPaywallView(placement);
+  }, [placement]);
 
   const dismiss = () => {
     if (router.canGoBack()) router.back();
@@ -69,20 +103,22 @@ export default function Paywall() {
 
   const copyFor = (id: PlanId) => {
     const product = productOf(offer[id]);
-    const fallbackTrial = id === 'lifetime' ? null : FALLBACK_TRIALS[id];
-    return planCopy(
-      id,
-      product ? { priceString: product.priceString, price: product.price, introPrice: product.introPrice } : null,
-      FALLBACK_PRICES[id],
-      fallbackTrial,
-    );
+    const raw = productToLike(product);
+    const eligible = isIntroOfferEligible();
+    const productLike =
+      raw && id !== 'lifetime' && !eligible ? { ...raw, introPrice: null } : raw;
+    const fallbackTrial =
+      id === 'lifetime' || !eligible ? null : productLike ? null : FALLBACK_TRIALS[id];
+    const fallbackPrice = productLike ? productLike.priceString : PRICE_PLACEHOLDER;
+    return planCopy(id, productLike, fallbackPrice, fallbackTrial);
   };
 
   const selected = copyFor(plan);
-  const savings = yearlySavingsPercent(productOf(offer.monthly)?.price, productOf(offer.yearly)?.price);
+  const savings = yearlySavingsPercent(productOf(offer.monthly)?.price ?? undefined, productOf(offer.yearly)?.price ?? undefined);
+  const productsReady = !loading && !loadError;
 
   const onBuy = async () => {
-    if (busy) return;
+    if (busy || !productsReady || !productOf(offer[plan])) return;
     tap();
     setBusy(true);
     try {
@@ -115,39 +151,56 @@ export default function Paywall() {
           ))}
         </View>
 
-        <View style={{ gap: 10, marginTop: 18 }}>
-          {ORDER.map((id) => {
-            const copy = copyFor(id);
-            const active = plan === id;
-            const note = id === 'yearly' && savings != null ? `About ${savings}% less than paying monthly` : copy.note;
-            return (
-              <Pressable
-                key={id}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                accessibilityLabel={`${TITLES[id]}. ${copy.headline}. ${note}`}
-                onPress={() => {
-                  tap();
-                  setPlan(id);
-                }}
-                style={[s.plan, active && s.planOn]}>
-                {id === 'yearly' ? (
-                  <View style={s.badge}>
-                    <Text style={s.badgeText}>Best value</Text>
+        {loading ? (
+          <View style={s.centerBox}>
+            <ActivityIndicator color={colors.accent} size="large" />
+            <Text style={s.mutedCenter}>Loading prices from the App Store…</Text>
+          </View>
+        ) : loadError ? (
+          <View style={s.centerBox}>
+            <Ionicons name="cloud-offline-outline" size={40} color={colors.caution} />
+            <Text style={s.errorTitle}>Could not load plans</Text>
+            <Text style={s.mutedCenter}>{loadError}</Text>
+            <Text style={s.mutedCenter}>Check your connection or try again in a moment.</Text>
+            <Pressable accessibilityRole="button" onPress={() => { tap(); void reload(); }} style={s.retry}>
+              <Text style={s.retryText}>Retry</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <View style={{ gap: 10, marginTop: 18 }}>
+            {ORDER.map((id) => {
+              const copy = copyFor(id);
+              const active = plan === id;
+              const note = id === 'yearly' && savings != null ? `About ${savings}% less than paying monthly` : copy.note;
+              return (
+                <Pressable
+                  key={id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={`${TITLES[id]}. ${copy.headline}. ${note}`}
+                  onPress={() => {
+                    tap();
+                    setPlan(id);
+                  }}
+                  style={[s.plan, active && s.planOn]}>
+                  {id === 'yearly' ? (
+                    <View style={s.badge}>
+                      <Text style={s.badgeText}>Best value</Text>
+                    </View>
+                  ) : null}
+                  <View style={s.planRow}>
+                    <View style={[s.radio, active && s.radioOn]}>{active ? <View style={s.dot} /> : null}</View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.planTitle}>{TITLES[id]}</Text>
+                      <Text style={s.planPrice}>{copy.headline}</Text>
+                      <Text style={s.planNote}>{note}</Text>
+                    </View>
                   </View>
-                ) : null}
-                <View style={s.planRow}>
-                  <View style={[s.radio, active && s.radioOn]}>{active ? <View style={s.dot} /> : null}</View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={s.planTitle}>{TITLES[id]}</Text>
-                    <Text style={s.planPrice}>{copy.headline}</Text>
-                    <Text style={s.planNote}>{note}</Text>
-                  </View>
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
         <Text style={s.legal}>{LEGAL}</Text>
       </ScrollView>
 
@@ -155,12 +208,16 @@ export default function Paywall() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={ctaLabel(plan, selected)}
-          disabled={busy}
+          disabled={busy || !productsReady || !productOf(offer[plan])}
           onPress={onBuy}
-          style={({ pressed }) => [s.cta, { opacity: busy ? 0.7 : pressed ? 0.85 : 1 }]}>
-          {busy ? <ActivityIndicator color="#04251D" /> : <Text style={s.ctaText}>{ctaLabel(plan, selected)}</Text>}
+          style={({ pressed }) => [s.cta, { opacity: busy || !productsReady ? 0.7 : pressed ? 0.85 : 1 }]}>
+          {busy ? (
+            <ActivityIndicator color="#04251D" />
+          ) : (
+            <Text style={s.ctaText}>{productsReady ? ctaLabel(plan, selected) : 'Loading prices…'}</Text>
+          )}
         </Pressable>
-        <Text style={s.disclosure}>{selectionDisclosure(plan, selected)}</Text>
+        {productsReady ? <Text style={s.disclosure}>{selectionDisclosure(plan, selected)}</Text> : null}
         <View style={s.links}>
           <Link label="Restore Purchases" onPress={() => { tap(); void restore(); }} />
           <Link label="Terms of Use" onPress={() => Linking.openURL(TERMS_URL)} role="link" />
@@ -191,6 +248,17 @@ const s = StyleSheet.create({
   sub: { color: colors.muted, fontSize: 15, lineHeight: 21, marginTop: 8 },
   benefit: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   benefitText: { color: colors.text, fontSize: 15, flex: 1, lineHeight: 20 },
+  centerBox: { marginTop: 24, alignItems: 'center', gap: 10, paddingVertical: 12 },
+  errorTitle: { color: colors.text, fontSize: 18, fontWeight: '700' },
+  mutedCenter: { color: colors.muted, fontSize: 14, textAlign: 'center', lineHeight: 20 },
+  retry: {
+    marginTop: 8,
+    backgroundColor: colors.accent,
+    borderRadius: radius.md,
+    paddingHorizontal: 22,
+    paddingVertical: 12,
+  },
+  retryText: { color: '#04251D', fontWeight: '800', fontSize: 15 },
   plan: {
     borderRadius: radius.md,
     borderWidth: 1.5,

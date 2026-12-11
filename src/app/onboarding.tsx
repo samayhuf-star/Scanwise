@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card } from '@/components/ui';
 import { tap } from '@/lib/actions';
+import { logOnboardingComplete } from '@/lib/analytics';
 import { isPro, queuePaywallAfterOnboarding } from '@/lib/purchases';
 import { setSettings } from '@/lib/store';
 import { colors } from '@/lib/theme';
@@ -51,6 +52,7 @@ export default function Onboarding() {
     if (leaving.current) return;
     leaving.current = true;
     tap();
+    logOnboardingComplete();
     if (!isPro()) queuePaywallAfterOnboarding();
     setSettings({ onboarded: true });
     router.replace('/(tabs)');

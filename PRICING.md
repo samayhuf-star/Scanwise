@@ -21,7 +21,7 @@ Weekly plans ($5 to $13) with trials dominate this category. Reviews of these ap
 
 ## Current plans
 
-The paywall lists all four plans. Live localized prices come from the current RevenueCat offering (or the store product, if the offering does not include that package). The US prices below are display fallbacks only.
+The paywall lists all four plans. Live localized prices come from StoreKit 2 via expo-iap. The US prices below are reference targets for App Store Connect, not hardcoded in the app UI.
 
 | Plan | Product id | Fallback price | Trial |
 |---|---|---|---|
@@ -30,10 +30,8 @@ The paywall lists all four plans. Live localized prices come from the current Re
 | Yearly | `com.samayhuf.scanwise.pro.yearly` | $29.99/year | 7 days |
 | Lifetime | `com.samayhuf.scanwise.pro.lifetime` | $39.99 one-time | None |
 
-RevenueCat package ids: `$rc_weekly`, `$rc_monthly`, `$rc_annual`, `$rc_lifetime`. Entitlement id: `premium`.
-
-Trial copy follows the store product. Until StoreKit returns a product, subscriptions say "Try 7 days free, then <fallback price>". A loaded product with no free intro is not described as a free trial. Lifetime is always a one-time purchase and does not renew.
+Trial copy follows the store product and `isEligibleForIntroOfferIOS` for the subscription group. Until StoreKit returns a product, the paywall shows a loading or retry state (no blank prices). A loaded product with no free intro, or a subscriber who is not intro-eligible, is not described as a free trial. Lifetime is always a one-time purchase and does not renew.
 
 Non-Pro users see this paywall when onboarding finishes. It can be closed, and Restore Purchases, Terms of Use, and Privacy Policy stay on the screen.
 
-Local pricing: after launch, lower prices in low-purchasing-power markets (India, Indonesia, Brazil, Turkey, Mexico, Egypt, Pakistan, Nigeria, Philippines, Vietnam) from RevenueCat chart data, not guesses. The paywall already shows whatever localized price the store returns.
+Local pricing: configure price tiers in App Store Connect. The paywall shows whatever localized price the store returns.
