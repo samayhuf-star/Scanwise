@@ -38,6 +38,7 @@ const basePlugins: ExpoConfig['plugins'] = [
     },
   ],
   'expo-iap',
+  'expo-secure-store',
 ];
 
 if (firebaseEnabled) {

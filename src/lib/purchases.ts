@@ -24,6 +24,13 @@ import {
   logTrialStart,
   type PaywallPlacement,
 } from './analytics';
+import {
+  isLifetimeTrialActive,
+  isLifetimeTrialExpired,
+  readLifetimeTrialStartMs,
+  writeLifetimeTrialStartMs,
+} from './lifetimeTrial';
+import { recordPaywallKeyAction } from './paywallScheduler';
 import type { IntroLike, PlanId, ProductLike } from './offerCopy';
 
 export const TERMS_URL = 'https://samayhuf-star.github.io/app-legal/scanwise/terms.html';
@@ -46,7 +53,7 @@ export const FALLBACK_PRICES: Record<PlanId, string> = {
   lifetime: '$39.99',
 };
 
-/** Only yearly carries a 7-day free trial in this app's ASC configuration. */
+/** Only yearly uses a StoreKit introductory offer (7-day free trial). */
 export function fallbackTrialForPlan(id: PlanId, introEligible = true): string | null {
   if (id !== 'yearly' || !introEligible) return null;
   return '7 days';
@@ -54,11 +61,12 @@ export function fallbackTrialForPlan(id: PlanId, introEligible = true): string |
 
 const PRO_SKUS = new Set<string>(Object.values(PRODUCTS));
 
+let storePro = false;
 let pro = false;
 let connected = false;
 let paywallAfterOnboarding = false;
 let introOfferEligible = true;
-let subscriptionGroupId: string | null = null;
+let lifetimeTrialStartMs: number | null = null;
 
 let purchaseWaiter: ((unlocked: boolean) => void) | null = null;
 let pendingProductId: string | null = null;
@@ -67,11 +75,16 @@ let pendingHadTrial = false;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
-function setPro(next: boolean) {
+function recomputePro() {
+  const next = storePro || isLifetimeTrialActive(lifetimeTrialStartMs);
   if (next !== pro) {
     pro = next;
     emit();
   }
+}
+
+function refreshProAccess() {
+  recomputePro();
 }
 
 function isSubscriptionProduct(p: ProductOrSubscription): p is ProductSubscriptionIOS {
@@ -103,14 +116,23 @@ export function productToLike(product: ProductOrSubscription | undefined): Produ
   };
 }
 
+export function isLifetimeAppTrialAvailable() {
+  return !storePro && lifetimeTrialStartMs == null;
+}
+
+export function shouldPreselectLifetimePaywall() {
+  return !storePro && isLifetimeTrialExpired(lifetimeTrialStartMs);
+}
+
 async function refreshEntitlements() {
   if (!connected || Platform.OS !== 'ios') return;
   try {
     const purchases = await getAvailablePurchases({ onlyIncludeActiveItemsIOS: true });
-    setPro(purchases.some((p) => PRO_SKUS.has(p.productId)));
+    storePro = purchases.some((p) => PRO_SKUS.has(p.productId));
   } catch {
-    // Keep last known state; paywall shows retry if products fail separately.
+    // Keep last known store entitlement.
   }
+  refreshProAccess();
 }
 
 async function handlePurchase(purchase: Purchase) {
@@ -147,6 +169,8 @@ export function initPurchases() {
   if (connected || Platform.OS !== 'ios') return;
   void (async () => {
     try {
+      lifetimeTrialStartMs = await readLifetimeTrialStartMs();
+      refreshProAccess();
       const ok = await initConnection();
       if (!ok) return;
       connected = true;
@@ -198,17 +222,43 @@ export function consumePaywallAfterOnboarding() {
   return pending;
 }
 
+export function syncProBeforePaywallCheck() {
+  refreshProAccess();
+}
+
 const unavailable = () =>
   Alert.alert(
     'Purchases unavailable',
     'Subscriptions are not available in this build. Please update the app and try again.',
   );
 
-export function showPaywall(options?: { placement?: PaywallPlacement; screen_index?: number | string }) {
+export function showPaywall(options?: {
+  placement?: PaywallPlacement;
+  preselect_plan?: PlanId;
+}) {
   const placement = options?.placement ?? 'post_onboarding';
   const params: Record<string, string> = { placement };
-  if (options?.screen_index !== undefined) params.screen_index = String(options.screen_index);
+  if (options?.preselect_plan) params.preselect_plan = options.preselect_plan;
   router.push({ pathname: '/paywall', params });
+}
+
+export function showAutoPaywall(placement: PaywallPlacement) {
+  syncProBeforePaywallCheck();
+  showPaywall({
+    placement,
+    ...(shouldPreselectLifetimePaywall() ? { preselect_plan: 'lifetime' } : {}),
+  });
+}
+
+/** App-side lifetime trial (not billed through StoreKit). */
+export async function startLifetimeAppTrial(): Promise<boolean> {
+  if (!isLifetimeAppTrialAvailable()) return false;
+  const saved = await writeLifetimeTrialStartMs();
+  if (!saved) return false;
+  lifetimeTrialStartMs = await readLifetimeTrialStartMs();
+  logTrialStart(PRODUCTS.lifetime);
+  refreshProAccess();
+  return true;
 }
 
 export type LoadedPlan = { id: PlanId; product?: ProductOrSubscription };
@@ -231,7 +281,6 @@ function countLoadedProducts(offer: Offer) {
   return (Object.keys(offer) as PlanId[]).filter((id) => offer[id].product).length;
 }
 
-/** Loads all four plans from StoreKit 2. Returns status for paywall error UI. */
 export async function loadOffer(): Promise<{
   offer: Offer;
   error: string | null;
@@ -259,9 +308,8 @@ export async function loadOffer(): Promise<{
       .map((p) => p.product)
       .find((p): p is ProductSubscriptionIOS => !!p && isSubscriptionProduct(p));
     if (firstSub?.subscriptionGroupIdIOS) {
-      subscriptionGroupId = firstSub.subscriptionGroupIdIOS;
       try {
-        introOfferEligible = await isEligibleForIntroOfferIOS(subscriptionGroupId!);
+        introOfferEligible = await isEligibleForIntroOfferIOS(firstSub.subscriptionGroupIdIOS);
       } catch {
         introOfferEligible = false;
       }
@@ -274,7 +322,7 @@ export async function loadOffer(): Promise<{
   }
 }
 
-/** Returns true when the purchase unlocked Pro. Cancellation returns false. */
+/** StoreKit purchase. For lifetime app trial, call `startLifetimeAppTrial` instead. */
 export async function buyPlan(plan: LoadedPlan): Promise<boolean> {
   const product = plan.product;
   if (!connected || !product) {
@@ -323,6 +371,11 @@ export async function restore() {
   } catch {
     Alert.alert('Restore failed', 'Please check your connection and try again.');
   }
+}
+
+export function trackPaywallKeyAction() {
+  syncProBeforePaywallCheck();
+  void recordPaywallKeyAction(isPro, showAutoPaywall);
 }
 
 export async function manageSubscription() {

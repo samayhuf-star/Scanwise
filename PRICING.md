@@ -28,9 +28,11 @@ The paywall lists all four plans. Live localized prices come from StoreKit 2 via
 | Weekly | `com.samayhuf.scanwise.pro.weekly` | $2.99/week | None |
 | Monthly | `com.samayhuf.scanwise.pro.monthly` | $5.99/month | None |
 | Yearly | `com.samayhuf.scanwise.pro.yearly` | $29.99/year | 7 days (eligible new subscribers only) |
-| Lifetime | `com.samayhuf.scanwise.pro.lifetime` | $39.99 one-time | None |
+| Lifetime | `com.samayhuf.scanwise.pro.lifetime` | $39.99 one-time | 7-day **app-side** trial (Keychain), then pay once |
 
-Trial copy applies **only to yearly**, using the store intro offer when present and `isEligibleForIntroOfferIOS`. Weekly and monthly never show trial language. Until StoreKit returns prices, US fallbacks ($2.99 / $5.99 / $29.99 / $39.99) display on the paywall. Lifetime is always one-time and does not renew.
+Trial copy: **yearly** uses the StoreKit introductory offer when eligible (`isEligibleForIntroOfferIOS`). **Lifetime** uses an app-managed 7-day trial stored in the device Keychain (`expo-secure-store`), then prompts for the one-time purchase. Weekly/monthly have no trial. US fallbacks ($2.99 / $5.99 / $29.99 / $39.99) show until StoreKit returns localized prices.
+
+Paywall timing: once immediately after onboarding, then at most once per session on the first app open of each calendar day **or** after every `PAYWALL_KEY_ACTIONS_THRESHOLD` (default 5) scans/code creates.
 
 Non-Pro users see this paywall when onboarding finishes. It can be closed, and Restore Purchases, Terms of Use, and Privacy Policy stay on the screen.
 

@@ -1,12 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect, useRouter } from 'expo-router';
-import { type ComponentProps, useCallback, useRef, useState } from 'react';
+import { useRouter } from 'expo-router';
+import { type ComponentProps, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui';
 import { tap } from '@/lib/actions';
 import { logOnboardingComplete } from '@/lib/analytics';
-import { isPro, queuePaywallAfterOnboarding, showPaywall } from '@/lib/purchases';
+import { isPro, queuePaywallAfterOnboarding } from '@/lib/purchases';
 import { setSettings } from '@/lib/store';
 import { colors } from '@/lib/theme';
 
@@ -59,13 +59,13 @@ const PAGES: { icon: IconName; color: string; title: string; body: string }[] = 
     icon: 'sparkles',
     color: colors.caution,
     title: 'Scanwise Pro',
-    body: 'Pro unlocks every barcode format and unlimited history. Weekly and monthly bill right away. Yearly includes a 7-day free trial for new subscribers.',
+    body: 'Pro unlocks every barcode format and unlimited history. Yearly includes a 7-day App Store free trial; Lifetime offers 7 days of full Pro on this device before a one-time purchase.',
   },
   {
     icon: 'rocket',
     color: colors.accent,
     title: 'You are all set',
-    body: 'Scanwise is free to use every day. You can upgrade any time, close the Pro screen, and keep scanning. Tap below to start.',
+    body: 'Tap Get started to open Scanwise. You will see Pro plans next; you can always close that screen and keep scanning for free.',
   },
 ];
 
@@ -76,58 +76,15 @@ export default function Onboarding() {
   const insets = useSafeAreaInsets();
   const [step, setStep] = useState(0);
   const leaving = useRef(false);
-  const pendingAdvance = useRef(false);
-  const pendingFinish = useRef(false);
 
-  const completeOnboarding = useCallback(() => {
+  const finish = () => {
     if (leaving.current) return;
     leaving.current = true;
+    tap();
     logOnboardingComplete();
     if (!isPro()) queuePaywallAfterOnboarding();
     setSettings({ onboarded: true });
     router.replace('/(tabs)');
-  }, [router]);
-
-  const afterPaywall = useCallback(
-    (mode: 'advance' | 'finish') => {
-      if (isPro() && mode === 'finish') {
-        completeOnboarding();
-        return;
-      }
-      if (mode === 'finish') completeOnboarding();
-      else setStep((s) => Math.min(s + 1, LAST));
-    },
-    [completeOnboarding],
-  );
-
-  useFocusEffect(
-    useCallback(() => {
-      if (pendingFinish.current) {
-        pendingFinish.current = false;
-        afterPaywall('finish');
-        return;
-      }
-      if (pendingAdvance.current) {
-        pendingAdvance.current = false;
-        afterPaywall('advance');
-      }
-    }, [afterPaywall]),
-  );
-
-  const openPaywallForStep = (screenIndex: number, mode: 'advance' | 'finish') => {
-    if (isPro()) {
-      afterPaywall(mode);
-      return;
-    }
-    if (mode === 'finish') pendingFinish.current = true;
-    else pendingAdvance.current = true;
-    showPaywall({ placement: 'onboarding', screen_index: screenIndex });
-  };
-
-  const onPrimary = () => {
-    tap();
-    if (step < LAST) openPaywallForStep(step, 'advance');
-    else openPaywallForStep(step, 'finish');
   };
 
   const page = PAGES[step];
@@ -149,7 +106,15 @@ export default function Onboarding() {
       </ScrollView>
 
       <View style={{ gap: 10 }}>
-        <Button primary label={step < LAST ? 'Continue' : 'Get started'} onPress={onPrimary} />
+        <Button
+          primary
+          label={step < LAST ? 'Continue' : 'Get started'}
+          onPress={() => {
+            tap();
+            if (step < LAST) setStep(step + 1);
+            else finish();
+          }}
+        />
         {step < LAST ? (
           <Pressable accessibilityRole="button" onPress={() => { tap(); setStep(LAST); }} style={s.skip}>
             <Text style={s.skipText}>Skip to end</Text>

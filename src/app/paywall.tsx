@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PaywallPlacement } from '@/lib/analytics';
 import { logPaywallView } from '@/lib/analytics';
 import { tap } from '@/lib/actions';
-import { ctaLabel, planCopy, selectionDisclosure, yearlySavingsPercent, type PlanId } from '@/lib/offerCopy';
+import { ctaLabel, planCopy, planCopyLifetime, selectionDisclosure, yearlySavingsPercent, type PlanId } from '@/lib/offerCopy';
 import {
   APPLE_EULA_URL,
   FALLBACK_PRICES,
@@ -16,10 +16,12 @@ import {
   emptyOffer,
   fallbackTrialForPlan,
   isIntroOfferEligible,
+  isLifetimeAppTrialAvailable,
   loadOffer,
   productOf,
   productToLike,
   restore,
+  startLifetimeAppTrial,
   useIsPro,
   type Offer,
 } from '@/lib/purchases';
@@ -44,31 +46,29 @@ const LEGAL =
   'Payment is charged to your Apple ID when you confirm the purchase. A subscription renews automatically unless you cancel at least 24 hours before the end of the free trial or the current period. Your Apple ID is charged for renewal within 24 hours before the end of the period, at the price shown. Manage or cancel in your Apple ID account settings. Any unused part of a free trial is forfeited if you buy another plan. Lifetime is a one-time purchase and does not renew.';
 
 function parsePlacement(raw: string | string[] | undefined): PaywallPlacement {
-  if (raw === 'onboarding' || raw === 'post_onboarding') return raw;
+  if (raw === 'post_onboarding' || raw === 'daily' || raw === 'usage' || raw === 'settings') return raw;
   return 'post_onboarding';
 }
 
-function parseScreenIndex(raw: string | string[] | undefined): number | string | undefined {
-  if (raw == null) return undefined;
+function parsePreselect(raw: string | string[] | undefined): PlanId | undefined {
   const value = Array.isArray(raw) ? raw[0] : raw;
-  if (value === '') return undefined;
-  const asNumber = Number(value);
-  return Number.isFinite(asNumber) ? asNumber : value;
+  if (value === 'weekly' || value === 'monthly' || value === 'yearly' || value === 'lifetime') return value;
+  return undefined;
 }
 
 export default function Paywall() {
   const insets = useSafeAreaInsets();
   const pro = useIsPro();
-  const { placement: placementRaw, screen_index: screenIndexRaw } = useLocalSearchParams<{
+  const { placement: placementRaw, preselect_plan: preselectRaw } = useLocalSearchParams<{
     placement?: string;
-    screen_index?: string;
+    preselect_plan?: string;
   }>();
   const placement = parsePlacement(placementRaw);
-  const screenIndex = parseScreenIndex(screenIndexRaw);
+  const preselect = parsePreselect(preselectRaw);
   const viewed = useRef(false);
 
   const [offer, setOffer] = useState<Offer>(emptyOffer);
-  const [plan, setPlan] = useState<PlanId>('yearly');
+  const [plan, setPlan] = useState<PlanId>(() => preselect ?? 'yearly');
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -99,8 +99,8 @@ export default function Paywall() {
   useEffect(() => {
     if (viewed.current) return;
     viewed.current = true;
-    logPaywallView(placement, screenIndex);
-  }, [placement, screenIndex]);
+    logPaywallView(placement);
+  }, [placement]);
 
   const dismiss = () => {
     if (router.canGoBack()) router.back();
@@ -117,12 +117,15 @@ export default function Paywall() {
     const product = productOf(offer[id]);
     const raw = productToLike(product);
     const eligible = isIntroOfferEligible();
+    const fallbackPrice = raw?.priceString ?? FALLBACK_PRICES[id];
+    if (id === 'lifetime') {
+      return planCopyLifetime(fallbackPrice, isLifetimeAppTrialAvailable());
+    }
     let productLike = raw;
-    if (raw && (id === 'lifetime' || id === 'weekly' || id === 'monthly' || (id === 'yearly' && !eligible))) {
+    if (raw && (id === 'weekly' || id === 'monthly' || (id === 'yearly' && !eligible))) {
       productLike = { ...raw, introPrice: null };
     }
     const fallbackTrial = productLike ? null : fallbackTrialForPlan(id, eligible);
-    const fallbackPrice = productLike?.priceString ?? FALLBACK_PRICES[id];
     return planCopy(id, productLike, fallbackPrice, fallbackTrial);
   };
 
@@ -130,11 +133,20 @@ export default function Paywall() {
   const savings = yearlySavingsPercent(productOf(offer.monthly)?.price ?? undefined, productOf(offer.yearly)?.price ?? undefined);
   const productsReady = !loading && !loadError;
 
+  const canPurchaseSelected =
+    productsReady &&
+    (plan === 'lifetime' && isLifetimeAppTrialAvailable() ? true : Boolean(productOf(offer[plan])));
+
   const onBuy = async () => {
-    if (busy || !productsReady || !productOf(offer[plan])) return;
+    if (busy || !canPurchaseSelected) return;
     tap();
     setBusy(true);
     try {
+      if (plan === 'lifetime' && isLifetimeAppTrialAvailable()) {
+        const ok = await startLifetimeAppTrial();
+        if (ok) tap('success');
+        return;
+      }
       const ok = await buyPlan(offer[plan]);
       if (ok) tap('success');
     } finally {
@@ -153,7 +165,9 @@ export default function Paywall() {
 
       <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
         <Text style={s.title}>Choose a plan</Text>
-        <Text style={s.sub}>All barcode formats and unlimited history. Close this screen to keep using Scanwise for free.</Text>
+        <Text style={s.sub}>
+          All barcode formats and unlimited history. Lifetime&apos;s 7-day trial is managed on this device (not billed by Apple until you buy). Close to keep scanning free.
+        </Text>
 
         <View style={{ gap: 10, marginTop: 8 }}>
           {BENEFITS.map((text) => (
@@ -221,7 +235,7 @@ export default function Paywall() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={ctaLabel(plan, selected)}
-          disabled={busy || !productsReady || !productOf(offer[plan])}
+          disabled={busy || !canPurchaseSelected}
           onPress={onBuy}
           style={({ pressed }) => [s.cta, { opacity: busy || !productsReady ? 0.7 : pressed ? 0.85 : 1 }]}>
           {busy ? (

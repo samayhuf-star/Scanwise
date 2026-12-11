@@ -4,7 +4,15 @@ import { useEffect, useRef } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { logAppOpen } from '@/lib/analytics';
-import { consumePaywallAfterOnboarding, initPurchases, isPro, showPaywall } from '@/lib/purchases';
+import { evaluateAutoPaywall } from '@/lib/paywallScheduler';
+import {
+  consumePaywallAfterOnboarding,
+  initPurchases,
+  isPro,
+  showAutoPaywall,
+  showPaywall,
+  syncProBeforePaywallCheck,
+} from '@/lib/purchases';
 import { initOneSignal } from '@/lib/push';
 import { getSettings, settingsReady, useSettings } from '@/lib/store';
 import { colors } from '@/lib/theme';
@@ -14,6 +22,7 @@ export default function RootLayout() {
   const router = useRouter();
   const segments = useSegments();
   const appOpenLogged = useRef(false);
+  const autoPaywallChecked = useRef(false);
 
   useEffect(() => {
     initPurchases();
@@ -29,8 +38,14 @@ export default function RootLayout() {
   useEffect(() => {
     if (!settings.onboarded || segments[0] !== '(tabs)') return;
     if (consumePaywallAfterOnboarding() && !isPro()) {
-      showPaywall({ placement: 'post_onboarding', screen_index: 'end' });
+      autoPaywallChecked.current = true;
+      showPaywall({ placement: 'post_onboarding' });
+      return;
     }
+    if (autoPaywallChecked.current || isPro()) return;
+    autoPaywallChecked.current = true;
+    syncProBeforePaywallCheck();
+    void evaluateAutoPaywall(isPro, showAutoPaywall);
   }, [settings.onboarded, segments]);
 
   useEffect(() => {

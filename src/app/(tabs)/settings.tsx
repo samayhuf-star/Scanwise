@@ -51,12 +51,12 @@ export default function SettingsScreen() {
         <Text style={s.hint}>
           {pro
             ? 'Scanwise Pro is active. Thank you!'
-            : 'Unlock every barcode format and unlimited history. Weekly and monthly renew at the price shown. Yearly includes a 7-day free trial for eligible new subscribers. Lifetime is one-time.'}
+            : 'Unlock every barcode format and unlimited history. Weekly and monthly renew right away. Yearly has a 7-day App Store trial; Lifetime offers 7 days free on this device before a one-time purchase.'}
         </Text>
         {pro ? (
           <Button label="Manage subscription" onPress={manageSubscription} />
         ) : (
-          <Button primary label="View Pro plans" onPress={() => showPaywall()} />
+          <Button primary label="View Pro plans" onPress={() => showPaywall({ placement: 'settings' })} />
         )}
         <Button label="Restore purchases" onPress={restore} />
         <Text style={s.hint}>
