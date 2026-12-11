@@ -46,15 +46,12 @@ export type Settings = {
   saveHistory: boolean;
   beep: boolean;
   onboarded: boolean;
-  /** After the first-launch paywall has been presented once. */
-  firstLaunchPaywallSeen: boolean;
 };
 const settingsStore = createStore<Settings>('scanwise.settings.v1', {
   haptics: true,
   saveHistory: true,
   beep: false,
   onboarded: false,
-  firstLaunchPaywallSeen: false,
 });
 export const settingsReady = () => settingsStore.ready();
 export const settingsLoaded = () => settingsStore.isLoaded();

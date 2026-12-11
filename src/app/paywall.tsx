@@ -9,11 +9,12 @@ import { tap } from '@/lib/actions';
 import { ctaLabel, planCopy, selectionDisclosure, yearlySavingsPercent, type PlanId } from '@/lib/offerCopy';
 import {
   APPLE_EULA_URL,
-  FALLBACK_TRIALS,
+  FALLBACK_PRICES,
   PRIVACY_URL,
   TERMS_URL,
   buyPlan,
   emptyOffer,
+  fallbackTrialForPlan,
   isIntroOfferEligible,
   loadOffer,
   productOf,
@@ -25,7 +26,6 @@ import {
 import { colors, radius } from '@/lib/theme';
 
 const ORDER: PlanId[] = ['weekly', 'monthly', 'yearly', 'lifetime'];
-const PRICE_PLACEHOLDER = '…';
 
 const TITLES: Record<PlanId, string> = {
   weekly: 'Weekly',
@@ -44,15 +44,27 @@ const LEGAL =
   'Payment is charged to your Apple ID when you confirm the purchase. A subscription renews automatically unless you cancel at least 24 hours before the end of the free trial or the current period. Your Apple ID is charged for renewal within 24 hours before the end of the period, at the price shown. Manage or cancel in your Apple ID account settings. Any unused part of a free trial is forfeited if you buy another plan. Lifetime is a one-time purchase and does not renew.';
 
 function parsePlacement(raw: string | string[] | undefined): PaywallPlacement {
-  if (raw === 'first_launch' || raw === 'post_onboarding') return raw;
+  if (raw === 'onboarding' || raw === 'post_onboarding') return raw;
   return 'post_onboarding';
+}
+
+function parseScreenIndex(raw: string | string[] | undefined): number | string | undefined {
+  if (raw == null) return undefined;
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  if (value === '') return undefined;
+  const asNumber = Number(value);
+  return Number.isFinite(asNumber) ? asNumber : value;
 }
 
 export default function Paywall() {
   const insets = useSafeAreaInsets();
   const pro = useIsPro();
-  const { placement: placementRaw } = useLocalSearchParams<{ placement?: string }>();
+  const { placement: placementRaw, screen_index: screenIndexRaw } = useLocalSearchParams<{
+    placement?: string;
+    screen_index?: string;
+  }>();
   const placement = parsePlacement(placementRaw);
+  const screenIndex = parseScreenIndex(screenIndexRaw);
   const viewed = useRef(false);
 
   const [offer, setOffer] = useState<Offer>(emptyOffer);
@@ -87,8 +99,8 @@ export default function Paywall() {
   useEffect(() => {
     if (viewed.current) return;
     viewed.current = true;
-    logPaywallView(placement);
-  }, [placement]);
+    logPaywallView(placement, screenIndex);
+  }, [placement, screenIndex]);
 
   const dismiss = () => {
     if (router.canGoBack()) router.back();
@@ -105,11 +117,12 @@ export default function Paywall() {
     const product = productOf(offer[id]);
     const raw = productToLike(product);
     const eligible = isIntroOfferEligible();
-    const productLike =
-      raw && id !== 'lifetime' && !eligible ? { ...raw, introPrice: null } : raw;
-    const fallbackTrial =
-      id === 'lifetime' || !eligible ? null : productLike ? null : FALLBACK_TRIALS[id];
-    const fallbackPrice = productLike ? productLike.priceString : PRICE_PLACEHOLDER;
+    let productLike = raw;
+    if (raw && (id === 'lifetime' || id === 'weekly' || id === 'monthly' || (id === 'yearly' && !eligible))) {
+      productLike = { ...raw, introPrice: null };
+    }
+    const fallbackTrial = productLike ? null : fallbackTrialForPlan(id, eligible);
+    const fallbackPrice = productLike?.priceString ?? FALLBACK_PRICES[id];
     return planCopy(id, productLike, fallbackPrice, fallbackTrial);
   };
 

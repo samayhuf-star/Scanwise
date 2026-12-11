@@ -22,6 +22,7 @@ import {
   logPurchaseFail,
   logPurchaseSuccess,
   logTrialStart,
+  type PaywallPlacement,
 } from './analytics';
 import type { IntroLike, PlanId, ProductLike } from './offerCopy';
 
@@ -29,7 +30,7 @@ export const TERMS_URL = 'https://samayhuf-star.github.io/app-legal/scanwise/ter
 export const PRIVACY_URL = 'https://samayhuf-star.github.io/app-legal/scanwise/privacy.html';
 export const APPLE_EULA_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
 
-/** App Store product ids. Subscriptions include a 7-day free trial for eligible subscribers. */
+/** Live App Store Connect product ids (Scanwise Pro). */
 export const PRODUCTS: Record<PlanId, string> = {
   weekly: 'com.samayhuf.scanwise.pro.weekly',
   monthly: 'com.samayhuf.scanwise.pro.monthly',
@@ -37,7 +38,7 @@ export const PRODUCTS: Record<PlanId, string> = {
   lifetime: 'com.samayhuf.scanwise.pro.lifetime',
 };
 
-/** @deprecated Display only — UI uses StoreKit `displayPrice`; kept for tests. */
+/** US fallback display until StoreKit returns localized prices. */
 export const FALLBACK_PRICES: Record<PlanId, string> = {
   weekly: '$2.99',
   monthly: '$5.99',
@@ -45,11 +46,11 @@ export const FALLBACK_PRICES: Record<PlanId, string> = {
   lifetime: '$39.99',
 };
 
-export const FALLBACK_TRIALS: Record<Exclude<PlanId, 'lifetime'>, string> = {
-  weekly: '7 days',
-  monthly: '7 days',
-  yearly: '7 days',
-};
+/** Only yearly carries a 7-day free trial in this app's ASC configuration. */
+export function fallbackTrialForPlan(id: PlanId, introEligible = true): string | null {
+  if (id !== 'yearly' || !introEligible) return null;
+  return '7 days';
+}
 
 const PRO_SKUS = new Set<string>(Object.values(PRODUCTS));
 
@@ -203,9 +204,11 @@ const unavailable = () =>
     'Subscriptions are not available in this build. Please update the app and try again.',
   );
 
-export function showPaywall(placement?: 'first_launch' | 'post_onboarding') {
-  if (placement) router.push({ pathname: '/paywall', params: { placement } });
-  else router.push('/paywall');
+export function showPaywall(options?: { placement?: PaywallPlacement; screen_index?: number | string }) {
+  const placement = options?.placement ?? 'post_onboarding';
+  const params: Record<string, string> = { placement };
+  if (options?.screen_index !== undefined) params.screen_index = String(options.screen_index);
+  router.push({ pathname: '/paywall', params });
 }
 
 export type LoadedPlan = { id: PlanId; product?: ProductOrSubscription };
@@ -280,7 +283,7 @@ export async function buyPlan(plan: LoadedPlan): Promise<boolean> {
   }
   const copy = productToLike(product);
   const hadTrial =
-    plan.id !== 'lifetime' &&
+    plan.id === 'yearly' &&
     introOfferEligible &&
     (copy?.introPrice ? copy.introPrice.price === 0 : false);
 

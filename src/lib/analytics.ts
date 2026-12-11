@@ -6,7 +6,7 @@ type AnalyticsParams = Record<string, string | number | boolean>;
 
 const enabled = Constants.expoConfig?.extra?.firebaseEnabled === true;
 
-export type PaywallPlacement = 'first_launch' | 'post_onboarding';
+export type PaywallPlacement = 'onboarding' | 'post_onboarding';
 
 /** No-op when `GoogleService-Info.plist` is absent (see `app.config.ts`). */
 export async function logAnalyticsEvent(name: string, params?: AnalyticsParams) {
@@ -26,8 +26,11 @@ export function logOnboardingComplete() {
   void logAnalyticsEvent('onboarding_complete');
 }
 
-export function logPaywallView(placement: PaywallPlacement) {
-  void logAnalyticsEvent('paywall_view', { placement });
+export function logPaywallView(placement: PaywallPlacement, screenIndex?: number | string) {
+  void logAnalyticsEvent('paywall_view', {
+    placement,
+    ...(screenIndex !== undefined ? { screen_index: String(screenIndex) } : {}),
+  });
 }
 
 export function logTrialStart(productId: string) {

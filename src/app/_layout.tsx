@@ -4,14 +4,9 @@ import { useEffect, useRef } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { logAppOpen } from '@/lib/analytics';
-import {
-  consumePaywallAfterOnboarding,
-  initPurchases,
-  isPro,
-  showPaywall,
-} from '@/lib/purchases';
+import { consumePaywallAfterOnboarding, initPurchases, isPro, showPaywall } from '@/lib/purchases';
 import { initOneSignal } from '@/lib/push';
-import { getSettings, setSettings, settingsLoaded, settingsReady, useSettings } from '@/lib/store';
+import { getSettings, settingsReady, useSettings } from '@/lib/store';
 import { colors } from '@/lib/theme';
 
 export default function RootLayout() {
@@ -32,16 +27,10 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
-    if (!settingsLoaded()) return;
-    if (isPro() || settings.firstLaunchPaywallSeen) return;
-    if (segments[0] === 'paywall') return;
-    setSettings({ firstLaunchPaywallSeen: true });
-    showPaywall('first_launch');
-  }, [settings.firstLaunchPaywallSeen, segments]);
-
-  useEffect(() => {
     if (!settings.onboarded || segments[0] !== '(tabs)') return;
-    if (consumePaywallAfterOnboarding() && !isPro()) showPaywall('post_onboarding');
+    if (consumePaywallAfterOnboarding() && !isPro()) {
+      showPaywall({ placement: 'post_onboarding', screen_index: 'end' });
+    }
   }, [settings.onboarded, segments]);
 
   useEffect(() => {

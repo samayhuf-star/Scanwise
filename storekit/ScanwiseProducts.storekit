@@ -3,7 +3,7 @@
   "nonRenewingSubscriptions": [],
   "products": [
     {
-      "displayPrice": "29.99",
+      "displayPrice": "39.99",
       "familyShareable": false,
       "internalID": "scanwise.lifetime",
       "localizations": [
@@ -43,15 +43,10 @@
           "familyShareable": false,
           "groupNumber": 1,
           "internalID": "scanwise.weekly",
-          "introductoryOffer": {
-            "internalID": "scanwise.weekly.trial",
-            "numberOfPeriods": 1,
-            "paymentMode": "free",
-            "subscriptionPeriod": "P1W"
-          },
+          "introductoryOffer": null,
           "localizations": [
             {
-              "description": "Weekly Scanwise Pro with a 7-day free trial for new subscribers.",
+              "description": "Auto-renewing weekly Scanwise Pro. No free trial.",
               "displayName": "Scanwise Pro Weekly",
               "locale": "en_US"
             }
@@ -69,15 +64,10 @@
           "familyShareable": false,
           "groupNumber": 2,
           "internalID": "scanwise.monthly",
-          "introductoryOffer": {
-            "internalID": "scanwise.monthly.trial",
-            "numberOfPeriods": 1,
-            "paymentMode": "free",
-            "subscriptionPeriod": "P1W"
-          },
+          "introductoryOffer": null,
           "localizations": [
             {
-              "description": "Monthly Scanwise Pro with a 7-day free trial for new subscribers.",
+              "description": "Auto-renewing monthly Scanwise Pro. No free trial.",
               "displayName": "Scanwise Pro Monthly",
               "locale": "en_US"
             }
@@ -103,7 +93,7 @@
           },
           "localizations": [
             {
-              "description": "Yearly Scanwise Pro with a 7-day free trial for new subscribers.",
+              "description": "Auto-renewing yearly Scanwise Pro with a 7-day free trial for new subscribers.",
               "displayName": "Scanwise Pro Yearly",
               "locale": "en_US"
             }

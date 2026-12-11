@@ -25,12 +25,12 @@ The paywall lists all four plans. Live localized prices come from StoreKit 2 via
 
 | Plan | Product id | Fallback price | Trial |
 |---|---|---|---|
-| Weekly | `com.samayhuf.scanwise.pro.weekly` | $2.99/week | 7 days |
-| Monthly | `com.samayhuf.scanwise.pro.monthly` | $5.99/month | 7 days |
-| Yearly | `com.samayhuf.scanwise.pro.yearly` | $29.99/year | 7 days |
+| Weekly | `com.samayhuf.scanwise.pro.weekly` | $2.99/week | None |
+| Monthly | `com.samayhuf.scanwise.pro.monthly` | $5.99/month | None |
+| Yearly | `com.samayhuf.scanwise.pro.yearly` | $29.99/year | 7 days (eligible new subscribers only) |
 | Lifetime | `com.samayhuf.scanwise.pro.lifetime` | $39.99 one-time | None |
 
-Trial copy follows the store product and `isEligibleForIntroOfferIOS` for the subscription group. Until StoreKit returns a product, the paywall shows a loading or retry state (no blank prices). A loaded product with no free intro, or a subscriber who is not intro-eligible, is not described as a free trial. Lifetime is always a one-time purchase and does not renew.
+Trial copy applies **only to yearly**, using the store intro offer when present and `isEligibleForIntroOfferIOS`. Weekly and monthly never show trial language. Until StoreKit returns prices, US fallbacks ($2.99 / $5.99 / $29.99 / $39.99) display on the paywall. Lifetime is always one-time and does not renew.
 
 Non-Pro users see this paywall when onboarding finishes. It can be closed, and Restore Purchases, Terms of Use, and Privacy Policy stay on the screen.
 
